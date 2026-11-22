@@ -293,7 +293,7 @@ export default function PanicButton() {
       </div>
 
       <footer
-        style={{ marginTop: "30px", fontSize: "0.8rem", color: "black" }}
+        style={{ marginTop: "30px", fontSize: "0.8rem", color: "#94a3b8" }}
       >
         © 2025 Smart Tourist Safety System
       </footer>

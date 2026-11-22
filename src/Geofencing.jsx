@@ -116,17 +116,17 @@ export default function Geofencing() {
         <div className="sidebar">
           <div className="card">
             <h3 style={{color:"#38bdf8"}}>Geo-Fencing</h3>
-            <p style={{color:"black",fontWeight:"bold"}}>Alerts when tourists enter restricted or danger-prone areas.</p>
+            <p style={{color:"#cbd5e1",fontWeight:"bold"}}>Alerts when tourists enter restricted or danger-prone areas.</p>
           </div>
           <div className="card">
             <h3 style={{color:"#38bdf8"}}>Safety Tips</h3>
-            <p style={{color:"black",fontWeight:"bold"}}>
+            <p style={{color:"#cbd5e1",fontWeight:"bold"}}>
               Follow local guidelines. Avoid high-risk regions during heavy rains or earthquakes.
             </p>
           </div>
           <div className="card">
             <h3 style={{color:"#38bdf8",fontWeight:"bold"}}>Live Weather</h3>
-            <p style={{color:"black",fontWeight:"bold"}}>⛅ Currently: 32°C, Clear Skies (demo data)</p>
+            <p style={{color:"#cbd5e1",fontWeight:"bold"}}>⛅ Currently: 32°C, Clear Skies (demo data)</p>
           </div>
           <div className="card">
             <h3 style={{color:"#38bdf8",fontWeight:"bold"}}>Alert Log</h3>

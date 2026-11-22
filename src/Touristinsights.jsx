@@ -6,7 +6,7 @@ export default function Touristinsights() {
       {/* Section Header */}
       <div className="section-header">
         <h1>Tourist Insights</h1>
-        <p style={{color:"black"}}>
+        <p style={{color:"#cbd5e1"}}>
           Smart analytics help improve tourism services and ensure a safer, better experience for visitors.
         </p>
       </div>
