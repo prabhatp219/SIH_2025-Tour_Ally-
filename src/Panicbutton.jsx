@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import api from "./api";
 
 export default function PanicButton() {
-  const [sosNumber, setSosNumber] = useState(
-    localStorage.getItem("sosNumber") || ""
-  );
+  const [sosNumber, setSosNumber] = useState("");
   const [sosLog, setSosLog] = useState("No SOS sent yet.");
   const [policeInfo, setPoliceInfo] = useState(
     "Fetching nearest police station..."
@@ -14,70 +12,87 @@ export default function PanicButton() {
   );
   const [animating, setAnimating] = useState(false);
 
+  // Fetch the saved emergency contact from MongoDB
   useEffect(() => {
-    if (localStorage.getItem("sosNumber")) {
-      setSosNumber(localStorage.getItem("sosNumber"));
-    }
+    api.get("/api/emergency-contact")
+      .then((res) => {
+        setSosNumber(res.data.emergencyContact || "");
+      })
+      .catch((err) => {
+        console.error("Error fetching emergency contact:", err);
+      });
   }, []);
 
-  const saveNumber = () => {
-    if (sosNumber.trim()) {
-      localStorage.setItem("sosNumber", sosNumber);
-      alert("SOS number saved!");
-    } else {
-      alert("Please enter a valid number.");
+  // Save the emergency contact in MongoDB
+  const saveNumber = async () => {
+    const number = sosNumber.trim();
+
+    if (!/^\+[1-9]\d{7,14}$/.test(number)) {
+      alert("Enter a valid number with country code, e.g. +919876543210");
+      return;
+    }
+
+    try {
+      const res = await api.put("/api/emergency-contact", {
+        emergencyContact: number
+      });
+
+      setSosNumber(res.data.emergencyContact);
+      alert("Emergency contact saved successfully!");
+    } catch (err) {
+      console.error("Error saving emergency contact:", err);
+      alert(err.response?.data?.message || "Could not save emergency contact.");
     }
   };
 
-  const sendSOS = (lat, lng) => {
+  // Send SOS through the AWS backend
+  const sendSOS = async (lat, lng) => {
     if (!sosNumber) {
-      alert("Please save your SOS number first!");
+      alert("Please save your emergency contact first!");
       return;
     }
 
-    if (!sosNumber.startsWith("+") || sosNumber.length < 10) {
-      alert(
-        "Please enter a valid number in +countrycode format, e.g., +919876543210"
-      );
+    if (!/^\+[1-9]\d{7,14}$/.test(sosNumber.trim())) {
+      alert("Please enter a valid number in +countrycode format.");
       return;
     }
 
-    const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
-    const time = new Date().toLocaleTimeString();
-
-    setSosLog(
-      <>
-        🚨 SOS Alert Sent! <br />
-        <strong>Time:</strong> {time} <br />
-        <strong>Latitude:</strong> {lat} <br />
-        <strong>Longitude:</strong> {lng} <br />
-        <strong>SOS Number:</strong> {sosNumber} <br />
-        <strong>Google Maps:</strong>{" "}
-        <a href={mapLink} target="_blank" rel="noopener noreferrer">
-          {mapLink}
-        </a>
-      </>
-    );
+    const latitude = Number(lat);
+    const longitude = Number(lng);
+    const mapLink = `https://www.google.com/maps?q=${latitude},${longitude}`;
 
     setAnimating(true);
 
-    // Send SMS via backend
-    axios
-      .post("https://tour-ally-sos-backend.vercel.app/send-sms", {
-        to: sosNumber,
-        message: `🚨Emergency SOS! I need help, Please help I am in danger🚨! My location: ${mapLink}`,
-      })
-      .then((res) => {
-        console.log("SMS sent:", res.data);
-        alert("SOS sent successfully!");
-      })
-      .catch((err) => {
-        console.error("Error sending SOS:", err);
-        alert("Failed to send SOS. See console for details.");
-      })
-      .finally(() => {
-        setTimeout(() => setAnimating(false), 500);
+    try {
+      const res = await api.post("/send-sms", {
+        lat: latitude,
+        lng: longitude
       });
+
+      const time = new Date().toLocaleTimeString();
+
+      setSosLog(
+        <>
+          🚨 SOS Alert Sent! <br />
+          <strong>Time:</strong> {time} <br />
+          <strong>Latitude:</strong> {latitude} <br />
+          <strong>Longitude:</strong> {longitude} <br />
+          <strong>SOS Number:</strong> {sosNumber} <br />
+          <strong>Google Maps:</strong>{" "}
+          <a href={mapLink} target="_blank" rel="noopener noreferrer">
+            {mapLink}
+          </a>
+        </>
+      );
+
+      console.log("SOS response:", res.data);
+      alert("SOS sent successfully!");
+    } catch (err) {
+      console.error("Error sending SOS:", err);
+      alert(err.response?.data?.error || "Failed to send SOS.");
+    } finally {
+      setTimeout(() => setAnimating(false), 500);
+    }
   };
 
   const fetchNearby = (lat, lng) => {
