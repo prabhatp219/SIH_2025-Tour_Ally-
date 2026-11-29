@@ -15,8 +15,12 @@ api.interceptors.response.use(
   res => res,
   err => {
     if (err?.response?.status === 401) {
-      clearToken();                 // token expired/invalid
-      window.location.href = "/signin";
+      // clearToken();                 // token expired/invalid
+      // window.location.href = "/signin";
+      console.error("401 ERROR URL:", err.config?.url);
+      console.error("401 ERROR RESPONSE:", err.response?.data);
+      console.error("TOKEN BEFORE CLEAR:", getToken());
+
     }
     return Promise.reject(err);
   }
