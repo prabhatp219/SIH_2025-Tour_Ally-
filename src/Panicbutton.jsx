@@ -157,21 +157,36 @@ const fetchNearby = async (lat, lng) => {
   }
 };
 
-  const handlePanic = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(5);
-          const lng = pos.coords.longitude.toFixed(5);
-          sendSOS(lat, lng);
-          fetchNearby(lat, lng);
-        },
-        (err) => alert("Error getting location: " + err.message)
-      );
-    } else {
-      alert("Geolocation not supported in this browser.");
+const handlePanic = () => {
+  if (!navigator.geolocation) {
+    alert("Geolocation not supported in this browser.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+
+      console.log("Fresh location:", {
+        lat,
+        lng,
+        accuracy: pos.coords.accuracy
+      });
+
+      sendSOS(lat, lng);
+      fetchNearby(lat, lng);
+    },
+    (err) => {
+      alert("Error getting location: " + err.message);
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: 0,
+      timeout: 20000
     }
-  };
+  );
+};
 
   return (
     <div
