@@ -95,77 +95,67 @@ export default function PanicButton() {
     }
   };
 
-  const fetchNearby = (lat, lng) => {
-    const query = `
-      [out:json];
-      (
-        node(around:3000,${lat},${lng})[amenity=police];
-        node(around:3000,${lat},${lng})[amenity=hospital];
-      );
-      out body;
-      >;
-      out skel qt;
-    `;
-    fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      body: query,
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        let police = data.elements.find(
-          (e) => e.tags && e.tags.amenity === "police"
-        );
-        let hospital = data.elements.find(
-          (e) => e.tags && e.tags.amenity === "hospital"
-        );
+const fetchNearby = async (lat, lng) => {
+  try {
+    const { data } = await api.post("/nearby", {
+      lat: Number(lat),
+      lng: Number(lng),
+    });
 
-        setPoliceInfo(
-          police ? (
-            <div className="contact-item">
-              <strong>🚔 Police:</strong>{" "}
-              {police.tags.name || "Nearest Police Station"} <br />
-              📍{" "}
-              <a
-                href={`https://www.google.com/maps?q=${police.lat},${police.lon}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View on Map
-              </a>
-            </div>
-          ) : (
-            <div className="contact-item">
-              🚔 <span style={{ color: "red" }}>Police</span>: Muradnagar Police
-              Station
-            </div>
-          )
-        );
+    let police = data.elements.find(
+      (e) => e.tags && e.tags.amenity === "police"
+    );
 
-        setHospitalInfo(
-          hospital ? (
-            <div className="contact-item">
-              <strong>🏥 Hospital:</strong>{" "}
-              {hospital.tags.name || "Nearest Hospital"} <br />
-              📍{" "}
-              <a
-                href={`https://www.google.com/maps?q=${hospital.lat},${hospital.lon}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View on Map
-              </a>
-            </div>
-          ) : (
-            <div className="contact-item">🏥 No hospital found nearby.</div>
-          )
-        );
-      })
-      .catch((err) => {
-        console.error(err);
-        setPoliceInfo("🚔 Could not fetch police station.");
-        setHospitalInfo("🏥 Could not fetch hospital.");
-      });
-  };
+    let hospital = data.elements.find(
+      (e) => e.tags && e.tags.amenity === "hospital"
+    );
+
+    setPoliceInfo(
+      police ? (
+        <div className="contact-item">
+          <strong>🚔 Police:</strong>{" "}
+          {police.tags.name || "Nearest Police Station"} <br />
+          📍{" "}
+          <a
+            href={`https://www.google.com/maps?q=${police.lat},${police.lon}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View on Map
+          </a>
+        </div>
+      ) : (
+        <div className="contact-item">
+          🚔 <span style={{ color: "red" }}>Police</span>: Muradnagar Police
+          Station
+        </div>
+      )
+    );
+
+    setHospitalInfo(
+      hospital ? (
+        <div className="contact-item">
+          <strong>🏥 Hospital:</strong>{" "}
+          {hospital.tags.name || "Nearest Hospital"} <br />
+          📍{" "}
+          <a
+            href={`https://www.google.com/maps?q=${hospital.lat},${hospital.lon}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View on Map
+          </a>
+        </div>
+      ) : (
+        <div className="contact-item">🏥 No hospital found nearby.</div>
+      )
+    );
+  } catch (err) {
+    console.error("Nearby services error:", err.response?.data || err);
+    setPoliceInfo("🚔 Could not fetch police station.");
+    setHospitalInfo("🏥 Could not fetch hospital.");
+  }
+};
 
   const handlePanic = () => {
     if (navigator.geolocation) {
