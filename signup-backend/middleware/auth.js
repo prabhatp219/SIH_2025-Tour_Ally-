@@ -8,7 +8,7 @@ const auth = async (req, res, next) => {
     const token = authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
     if (!token) return res.status(401).json({ message: "No token provided" });
 
-    const payload = jwt.verify(token, process.env.JWT_SECRET || "your_jwt_secret");
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
     // payload should contain at least user id, e.g. { id: user._id }
     const user = await User.findById(payload.id).select("-password");
     if (!user) return res.status(401).json({ message: "Invalid token" });

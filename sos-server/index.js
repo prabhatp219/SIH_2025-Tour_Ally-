@@ -1,44 +1,124 @@
 const express = require("express");
 const cors = require("cors");
-const bodyParser = require("body-parser");
+const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
 const twilio = require("twilio");
-require("dotenv").config(); 
+const rateLimit = require("express-rate-limit");
+require("dotenv").config();
 
 const app = express();
 
-// Allow requests from your React frontend
-app.use(cors()); // Allow all origins for testing
-app.use(bodyParser.json());
+app.use(cors({
+  origin: "https://sih-2025-tour-ally.vercel.app",
+  methods: ["GET", "POST"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
 
-// Twilio credentials
-const accountSid = process.env.TWILIO_SID;
-const authToken = process.env.TWILIO_AUTH_TOKEN;
-const twilioNumber = process.env.TWILIO_NUMBER;
+app.use(express.json({ limit: "10kb" }));
 
-const client = twilio(accountSid, authToken);
+const User = mongoose.model(
+  "User",
+  new mongoose.Schema({
+    emergencyContact: { type: String, default: "" }
+  }),
+  process.env.USER_COLLECTION || "users"
+);
 
-// GET route for testing server
-app.get("/", (req, res) => {
-  res.send("Server is running! POST /send-sms to send a message.");
-});
+const client = twilio(
+  process.env.TWILIO_SID,
+  process.env.TWILIO_AUTH_TOKEN
+);
 
-// POST route to send SMS via Twilio
-app.post("/send-sms", (req, res) => {
-  console.log("Request body:", req.body);
-  const { to, message } = req.body;
+let isConnected = false;
 
-  if (!to || !message) {
-    return res
-      .status(400)
-      .json({ success: false, error: "Missing 'to' or 'message' in request body." });
+async function connectDB() {
+  if (isConnected) return;
+
+  await mongoose.connect(process.env.MONGO_URI);
+  isConnected = true;
+  console.log("SOS MongoDB connected");
+}
+
+const authenticate = (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization || "";
+
+    if (!authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    const token = authHeader.slice(7);
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+    if (!payload.id) {
+      return res.status(401).json({ error: "Invalid token" });
+    }
+
+    req.userId = payload.id;
+    next();
+  } catch {
+    return res.status(401).json({ error: "Invalid or expired token" });
   }
+};
 
-  client.messages
-    .create({ body: message, from: twilioNumber, to })
-    .then(msg => res.json({ success: true, sid: msg.sid }))
-    .catch(err => res.status(500).json({ success: false, error: err.message }));
+const sosLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 3,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: req => req.userId,
+  message: { error: "SOS request limit reached. Please try again later." }
 });
 
-// Start server
-// app.listen(5000, () => console.log("Server running on http://localhost:5000"));
+app.get("/", (req, res) => {
+  res.send("Tour Ally SOS service is running");
+});
+
+app.post("/send-sms", authenticate, sosLimiter, async (req, res) => {
+  try {
+    await connectDB();
+
+    const { lat, lng } = req.body;
+
+    if (
+      typeof lat !== "number" ||
+      typeof lng !== "number" ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 || lat > 90 ||
+      lng < -180 || lng > 180
+    ) {
+      return res.status(400).json({ error: "Invalid location coordinates" });
+    }
+
+    const user = await User.findById(req.userId).select("emergencyContact");
+
+    if (!user || !user.emergencyContact) {
+      return res.status(400).json({
+        error: "Please save an emergency contact first"
+      });
+    }
+
+    const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
+
+    const message =
+      `Emergency SOS! I need help. My current location: ${mapLink}`;
+
+    const sms = await client.messages.create({
+      body: message,
+      from: process.env.TWILIO_NUMBER,
+      to: user.emergencyContact
+    });
+
+    res.json({
+      success: true,
+      message: "SOS message sent",
+      sid: sms.sid
+    });
+  } catch (err) {
+    console.error("SOS error:", err.message);
+    res.status(500).json({ error: "Unable to send SOS message" });
+  }
+});
+
 module.exports = app;

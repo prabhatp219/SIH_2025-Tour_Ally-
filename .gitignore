@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 #Environment varibles
 .env
+# Environment backup files
+*.env.save
+.env.save
