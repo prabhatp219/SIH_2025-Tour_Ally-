@@ -157,6 +157,7 @@ const fetchNearby = async (lat, lng) => {
   }
 };
 
+
 const handlePanic = () => {
   if (!navigator.geolocation) {
     alert("Geolocation not supported in this browser.");
@@ -165,14 +166,24 @@ const handlePanic = () => {
 
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      const lat = Number(pos.coords.latitude.toFixed(6));
-      const lng = Number(pos.coords.longitude.toFixed(6));
+      const accuracy = pos.coords.accuracy;
 
       console.log("Fresh location:", {
-        lat,
-        lng,
-        accuracy: pos.coords.accuracy
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        accuracy: accuracy
       });
+
+      // Reject inaccurate location readings
+      if (accuracy > 100) {
+        alert(
+          `Your location is not accurate enough. Current accuracy: ${Math.round(accuracy)} metres. Please enable Windows Location Services and try again.`
+        );
+        return;
+      }
+
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
 
       sendSOS(lat, lng);
       fetchNearby(lat, lng);
@@ -187,6 +198,7 @@ const handlePanic = () => {
     }
   );
 };
+
 
   return (
     <div
