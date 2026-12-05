@@ -27,3 +27,6 @@ dist-ssr
 # Environment backup files
 *.env.save
 .env.save
+
+
+.env.production
